@@ -1,0 +1,387 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* MyMedicine Unified Apothecary Teal Palette (Bab 8 Tabel 8.3 + WCAG AA/AAA) */
+  --color-canvas: #F6F8F7;
+  --color-canvas-subtle: #EDF2F0;
+  --color-surface: #FFFFFF;
+  --color-ink: #0F172A;
+  --color-ink-muted: #475569;
+  --color-ink-subtle: #64748B;
+  --color-border-soft: #E2E8F0;
+  --color-border-strong: #94A3B8;
+
+  --color-brand: #0F766E;
+  --color-brand-hover: #0B554C;
+  --color-brand-deep: #134E4A;
+  --color-brand-soft: #E6F7F5;
+  --color-brand-ring: #99F6E4;
+
+  --color-accent: #B45309;
+  --color-accent-soft: #FEF3C7;
+  --color-accent-ink: #92400E;
+
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-fast: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  background-color: #F6F8F7;
+  color: #0F172A;
+  font-family: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Prevent scroll chaining inside open dialogs without breaking position:sticky on viewport scroll */
+[role="dialog"] {
+  overscroll-behavior: contain;
+}
+
+/* Ensure non-disabled form inputs meet WCAG 1.4.11 >= 3:1 border contrast */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(:focus),
+select:not(:focus),
+textarea:not(:focus) {
+  border-color: #94A3B8;
+}
+
+/* Keep keyboard-focused elements visible below sticky headers */
+a,
+button,
+input,
+select,
+textarea,
+[tabindex] {
+  scroll-margin-top: 6rem;
+}
+
+/* Consistent accessible focus ring */
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid #0F766E;
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Rounded, Tactile Apothecary Buttons (Zero gradients)
+   ========================================================================== */
+.btn-tactile-green,
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background-color: #0F766E;
+  color: #FFFFFF;
+  font-weight: 700;
+  border: 1px solid #0B554C;
+  box-shadow: 0 2px 4px rgba(15, 118, 110, 0.16);
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-spring),
+    background-color 160ms ease,
+    box-shadow 160ms var(--ease-spring),
+    opacity 160ms ease;
+}
+.btn-tactile-green:hover:not(:disabled),
+.btn-primary:hover:not(:disabled) {
+  background-color: #0B554C;
+  box-shadow: 0 4px 10px rgba(11, 85, 76, 0.22);
+  transform: translateY(-1px);
+}
+.btn-tactile-green:active:not(:disabled),
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+  box-shadow: 0 1px 2px rgba(11, 85, 76, 0.18);
+}
+.btn-tactile-green:disabled,
+.btn-primary:disabled {
+  background-color: #CBD5E1;
+  border-color: #CBD5E1;
+  color: #475569;
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-tactile-sun,
+.btn-secondary-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background-color: #E6F7F5;
+  color: #0B554C;
+  font-weight: 700;
+  border: 1.5px solid #99F6E4;
+  box-shadow: 0 1px 2px rgba(11, 85, 76, 0.08);
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-spring),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms var(--ease-spring);
+}
+.btn-tactile-sun:hover:not(:disabled),
+.btn-secondary-brand:hover:not(:disabled) {
+  background-color: #CCFBF1;
+  border-color: #0F766E;
+  transform: translateY(-1px);
+}
+.btn-tactile-sun:active:not(:disabled),
+.btn-secondary-brand:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn-tactile-white,
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background-color: #FFFFFF;
+  color: #212121;
+  font-weight: 700;
+  border: 1.5px solid #D1D5DB;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-spring),
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms var(--ease-spring);
+}
+.btn-tactile-white:hover:not(:disabled),
+.btn-secondary:hover:not(:disabled) {
+  border-color: #00874B;
+  background-color: #F8FAFC;
+  transform: translateY(-1px);
+}
+.btn-tactile-white:active:not(:disabled),
+.btn-secondary:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+.btn-tactile-white:disabled,
+.btn-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background-color: #FEF2F2;
+  color: #B91C1C;
+  font-weight: 700;
+  border: 1.5px solid #FECACA;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-spring),
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+.btn-danger:hover:not(:disabled) {
+  background-color: #FEE2E2;
+  border-color: #F87171;
+  transform: translateY(-1px);
+}
+.btn-danger:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Interactive Card Surface */
+.card-interactive {
+  transition:
+    transform 220ms var(--ease-spring),
+    box-shadow 220ms var(--ease-spring),
+    border-color 180ms ease;
+}
+.card-interactive:hover {
+  transform: translateY(-3px);
+  border-color: #A7F3D0;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+
+/* ==========================================================================
+   GPU-Accelerated Motion System (Page, Panel, Drawer, Modal, Toast, Badge)
+   ========================================================================== */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes backdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes drawerRightIn {
+  from {
+    opacity: 0.6;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes floatUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes badgePop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 200ms ease-out;
+}
+
+.animate-panel-in {
+  animation: panelIn 220ms var(--ease-spring) both;
+}
+
+.animate-card-in {
+  animation: cardIn 300ms var(--ease-spring) both;
+}
+
+.animate-backdrop-in {
+  animation: backdropIn 180ms ease-out both;
+}
+
+.animate-drawer-right {
+  animation: drawerRightIn 280ms var(--ease-spring) both;
+}
+
+.animate-modal-pop {
+  animation: modalPopIn 240ms var(--ease-spring) both;
+}
+
+.animate-float-up {
+  animation: floatUp 240ms var(--ease-spring) both;
+}
+
+.animate-badge-pop {
+  animation: badgePop 260ms var(--ease-spring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Print styles for Struk Kasir (Thermal 58/80mm), Nota Retur, & Laporan PDF */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body,
+  html:has([role="dialog"]),
+  body:has([role="dialog"]) {
+    overflow: visible !important;
+    background: #FFFFFF !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .print-only-container {
+    position: static !important;
+    box-shadow: none !important;
+    border: none !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+  .print-receipt {
+    width: 72mm !important;
+    max-width: 72mm !important;
+    margin: 0 auto !important;
+    padding: 4mm !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}

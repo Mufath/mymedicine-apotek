@@ -1,0 +1,467 @@
+// Prisma Schema — Sistem Informasi Apotek Berbasis Web
+// 20 Tabel PDM (Bab 4 Kamus Data) + 4 Tabel Better Auth
+// Kompatibel penuh dengan MySQL / MariaDB / TiDB Cloud Serverless
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// BAGIAN A: 20 TABEL PDM SISTEM INFORMASI APOTEK (BAB 4)
+// ============================================================================
+
+model KategoriObat {
+  id_kategori   Int     @id @default(autoincrement())
+  nama_kategori String  @db.VarChar(50)
+  keterangan    String? @db.VarChar(150)
+  status_aktif  Int     @default(1) @db.TinyInt
+
+  obat Obat[]
+
+  @@map("kategori_obat")
+}
+
+model Obat {
+  id_obat       Int     @id @default(autoincrement())
+  id_kategori   Int
+  kode_obat     String  @unique @db.VarChar(20)
+  nama_obat     String  @db.VarChar(100)
+  golongan      String  @db.VarChar(20) // bebas | bebas_terbatas | keras
+  satuan        String  @db.VarChar(20)
+  harga_beli    Decimal @db.Decimal(12, 2)
+  harga_jual    Decimal @db.Decimal(12, 2)
+  stok_minimum  Int
+  status_aktif  Int     @default(1) @db.TinyInt
+  keluhan       String? @db.VarChar(30) // demam | batuk | maag | vitamin | infeksi
+  gambar_url    String? @db.VarChar(255)
+  kegunaan      String? @db.VarChar(200)
+  dosis_ringkas String? @db.VarChar(200)
+
+  kategori               KategoriObat             @relation(fields: [id_kategori], references: [id_kategori])
+  batch_obat             BatchObat[]
+  detail_po              DetailPesananPembelian[]
+  detail_pesanan_online  DetailPesananOnline[]
+  detail_penjualan       DetailPenjualan[]
+
+  @@index([id_kategori])
+  @@index([golongan])
+  @@index([status_aktif])
+  @@map("obat")
+}
+
+model Supplier {
+  id_supplier   Int     @id @default(autoincrement())
+  nama_supplier String  @db.VarChar(100)
+  alamat        String  @db.VarChar(200)
+  telepon       String  @db.VarChar(20)
+  email         String? @db.VarChar(100)
+  nama_kontak   String? @db.VarChar(100)
+  status_aktif  Int     @default(1) @db.TinyInt
+
+  pesanan_pembelian PesananPembelian[]
+
+  @@map("supplier")
+}
+
+model Pelanggan {
+  id_pelanggan   Int      @id @default(autoincrement())
+  nama_pelanggan String   @db.VarChar(100)
+  telepon        String   @db.VarChar(20)
+  alamat         String   @db.VarChar(200)
+  email          String   @unique @db.VarChar(100)
+  password_hash  String   @db.VarChar(255)
+  tgl_daftar     DateTime @db.Date
+
+  resep          Resep[]
+  pesanan_online PesananOnline[]
+  penjualan      Penjualan[]
+  auth_users     User[]
+
+  @@map("pelanggan")
+}
+
+model Pengguna {
+  id_pengguna   Int    @id @default(autoincrement())
+  nama_pengguna String @db.VarChar(100)
+  username      String @unique @db.VarChar(30)
+  password_hash String @db.VarChar(255)
+  peran         String @db.VarChar(20) // admin_gudang | apoteker | kasir | pemilik
+  status_aktif  Int    @default(1) @db.TinyInt
+
+  pesanan_pembelian PesananPembelian[]
+  penerimaan_barang PenerimaanBarang[]
+  retur_pembelian   ReturPembelian[]
+  resep_verifikasi  Resep[]
+  pesanan_bayar     PesananOnline[]
+  penjualan         Penjualan[]
+  stok_opname       StokOpname[]
+  auth_users        User[]
+
+  @@map("pengguna")
+}
+
+model BatchObat {
+  id_batch        Int      @id @default(autoincrement())
+  id_obat         Int
+  no_batch        String   @db.VarChar(30)
+  tgl_kedaluwarsa DateTime @db.Date
+  harga_beli      Decimal  @db.Decimal(12, 2)
+  stok_batch      Int
+
+  obat                  Obat                  @relation(fields: [id_obat], references: [id_obat])
+  detail_penerimaan     DetailPenerimaan[]
+  detail_retur          DetailRetur[]
+  detail_pesanan_online DetailPesananOnline[]
+  detail_penjualan      DetailPenjualan[]
+  mutasi_stok           MutasiStok[]
+  detail_stok_opname    DetailStokOpname[]
+
+  @@unique([id_obat, no_batch])
+  @@index([id_obat, tgl_kedaluwarsa])
+  @@map("batch_obat")
+}
+
+model MutasiStok {
+  id_mutasi     Int      @id @default(autoincrement())
+  id_batch      Int
+  tgl_mutasi    DateTime @db.DateTime(0)
+  jenis_mutasi  String   @db.VarChar(20) // pembelian | retur_pembelian | penjualan | pesanan_online | opname
+  jumlah_masuk  Int
+  jumlah_keluar Int
+  saldo_batch   Int
+  no_referensi  String   @db.VarChar(30)
+
+  batch BatchObat @relation(fields: [id_batch], references: [id_batch])
+
+  @@index([id_batch, tgl_mutasi])
+  @@map("mutasi_stok")
+}
+
+model StokOpname {
+  id_opname   Int      @id @default(autoincrement())
+  id_pengguna Int
+  tgl_opname  DateTime @db.Date
+  keterangan  String?  @db.VarChar(200)
+
+  pengguna Pengguna           @relation(fields: [id_pengguna], references: [id_pengguna])
+  detail   DetailStokOpname[]
+
+  @@index([id_pengguna])
+  @@map("stok_opname")
+}
+
+model DetailStokOpname {
+  id_detail_opname Int     @id @default(autoincrement())
+  id_opname        Int
+  id_batch         Int
+  stok_sistem      Int
+  stok_fisik       Int
+  selisih          Int
+  alasan           String? @db.VarChar(150)
+
+  stok_opname StokOpname @relation(fields: [id_opname], references: [id_opname], onDelete: Cascade)
+  batch       BatchObat  @relation(fields: [id_batch], references: [id_batch])
+
+  @@index([id_opname])
+  @@index([id_batch])
+  @@map("detail_stok_opname")
+}
+
+model PesananPembelian {
+  id_po       Int      @id @default(autoincrement())
+  id_supplier Int
+  id_pengguna Int
+  no_po       String   @unique @db.VarChar(30)
+  tgl_po      DateTime @db.Date
+  status_po   String   @db.VarChar(20) // draft | dikirim | diterima_sebagian | selesai | batal
+  catatan     String?  @db.VarChar(200)
+
+  supplier   Supplier                 @relation(fields: [id_supplier], references: [id_supplier])
+  pengguna   Pengguna                 @relation(fields: [id_pengguna], references: [id_pengguna])
+  detail     DetailPesananPembelian[]
+  penerimaan PenerimaanBarang[]
+
+  @@index([id_supplier])
+  @@index([id_pengguna])
+  @@map("pesanan_pembelian")
+}
+
+model DetailPesananPembelian {
+  id_detail_po Int     @id @default(autoincrement())
+  id_po        Int
+  id_obat      Int
+  jumlah_pesan Int
+  harga_beli   Decimal @db.Decimal(12, 2)
+
+  pesanan_pembelian PesananPembelian   @relation(fields: [id_po], references: [id_po], onDelete: Cascade)
+  obat              Obat               @relation(fields: [id_obat], references: [id_obat])
+  detail_penerimaan DetailPenerimaan[]
+
+  @@index([id_po])
+  @@index([id_obat])
+  @@map("detail_pesanan_pembelian")
+}
+
+model PenerimaanBarang {
+  id_penerimaan Int      @id @default(autoincrement())
+  id_po         Int
+  id_pengguna   Int
+  no_faktur     String   @db.VarChar(30)
+  tgl_faktur    DateTime @db.Date
+  tgl_terima    DateTime @db.Date
+
+  pesanan_pembelian PesananPembelian   @relation(fields: [id_po], references: [id_po])
+  pengguna          Pengguna           @relation(fields: [id_pengguna], references: [id_pengguna])
+  detail            DetailPenerimaan[]
+  retur             ReturPembelian[]
+
+  @@index([id_po])
+  @@index([id_pengguna])
+  @@map("penerimaan_barang")
+}
+
+model DetailPenerimaan {
+  id_detail_terima Int     @id @default(autoincrement())
+  id_penerimaan    Int
+  id_detail_po     Int
+  id_batch         Int
+  jumlah_diterima  Int
+  harga_beli       Decimal @db.Decimal(12, 2)
+
+  penerimaan       PenerimaanBarang       @relation(fields: [id_penerimaan], references: [id_penerimaan], onDelete: Cascade)
+  detail_po        DetailPesananPembelian @relation(fields: [id_detail_po], references: [id_detail_po])
+  batch            BatchObat              @relation(fields: [id_batch], references: [id_batch])
+
+  @@index([id_penerimaan])
+  @@index([id_detail_po])
+  @@index([id_batch])
+  @@map("detail_penerimaan")
+}
+
+model ReturPembelian {
+  id_retur      Int      @id @default(autoincrement())
+  id_penerimaan Int
+  id_pengguna   Int
+  no_retur      String   @unique @db.VarChar(30)
+  tgl_retur     DateTime @db.Date
+  alasan        String   @db.VarChar(200)
+
+  penerimaan PenerimaanBarang @relation(fields: [id_penerimaan], references: [id_penerimaan])
+  pengguna   Pengguna         @relation(fields: [id_pengguna], references: [id_pengguna])
+  detail     DetailRetur[]
+
+  @@index([id_penerimaan])
+  @@index([id_pengguna])
+  @@map("retur_pembelian")
+}
+
+model DetailRetur {
+  id_detail_retur Int @id @default(autoincrement())
+  id_retur        Int
+  id_batch        Int
+  jumlah_retur    Int
+
+  retur ReturPembelian @relation(fields: [id_retur], references: [id_retur], onDelete: Cascade)
+  batch BatchObat      @relation(fields: [id_batch], references: [id_batch])
+
+  @@index([id_retur])
+  @@index([id_batch])
+  @@map("detail_retur")
+}
+
+model Resep {
+  id_resep          Int       @id @default(autoincrement())
+  id_pelanggan      Int?
+  id_pengguna       Int?
+  nama_pasien       String    @db.VarChar(100)
+  nama_dokter       String    @db.VarChar(100)
+  tgl_resep         DateTime  @db.Date
+  foto_resep        String?   @db.VarChar(255)
+  status_verifikasi String    @db.VarChar(20) // menunggu | disetujui | ditolak | disesuaikan
+  tgl_verifikasi    DateTime? @db.DateTime(0)
+  catatan_apoteker  String?   @db.VarChar(255)
+
+  pelanggan      Pelanggan?      @relation(fields: [id_pelanggan], references: [id_pelanggan])
+  apoteker       Pengguna?       @relation(fields: [id_pengguna], references: [id_pengguna])
+  pesanan_online PesananOnline[]
+  penjualan      Penjualan[]
+
+  @@index([id_pelanggan])
+  @@index([id_pengguna])
+  @@index([status_verifikasi])
+  @@map("resep")
+}
+
+model PesananOnline {
+  id_pesanan         Int      @id @default(autoincrement())
+  id_pelanggan       Int
+  id_resep           Int?
+  id_pengguna        Int?
+  no_pesanan         String   @unique @db.VarChar(30)
+  tgl_pesanan        DateTime @db.DateTime(0)
+  metode_pengambilan String   @db.VarChar(10) // ambil | antar
+  alamat_pengantaran String?  @db.VarChar(200)
+  biaya_pengantaran  Decimal  @default(0) @db.Decimal(12, 2)
+  total_bayar        Decimal  @db.Decimal(12, 2)
+  metode_pembayaran  String?  @db.VarChar(25) // transfer_bca | transfer_mandiri | transfer_bri | qris | tunai_ambil
+  bukti_bayar        String?  @db.VarChar(255)
+  status_bayar       String   @db.VarChar(20) // belum_bayar | menunggu_konfirmasi | lunas
+  status_pesanan     String   @db.VarChar(25) // menunggu_resep | menunggu_bayar | diproses | siap | dikirim | selesai | ditolak | batal
+
+  pelanggan Pelanggan             @relation(fields: [id_pelanggan], references: [id_pelanggan])
+  resep     Resep?                @relation(fields: [id_resep], references: [id_resep])
+  petugas   Pengguna?             @relation(fields: [id_pengguna], references: [id_pengguna])
+  detail    DetailPesananOnline[]
+
+  @@index([id_pelanggan])
+  @@index([id_resep])
+  @@index([id_pengguna])
+  @@index([status_pesanan])
+  @@map("pesanan_online")
+}
+
+model DetailPesananOnline {
+  id_detail_pesanan Int     @id @default(autoincrement())
+  id_pesanan        Int
+  id_obat           Int
+  id_batch          Int?
+  jumlah            Int
+  harga_satuan      Decimal @db.Decimal(12, 2)
+  subtotal          Decimal @db.Decimal(12, 2)
+  status_item       String  @db.VarChar(15) // diterima | disetujui | ditolak | disesuaikan
+
+  pesanan_online PesananOnline @relation(fields: [id_pesanan], references: [id_pesanan], onDelete: Cascade)
+  obat           Obat          @relation(fields: [id_obat], references: [id_obat])
+  batch          BatchObat?    @relation(fields: [id_batch], references: [id_batch])
+
+  @@index([id_pesanan])
+  @@index([id_obat])
+  @@index([id_batch])
+  @@map("detail_pesanan_online")
+}
+
+model Penjualan {
+  id_penjualan  Int      @id @default(autoincrement())
+  id_pengguna   Int
+  id_pelanggan  Int?
+  id_resep      Int?
+  no_struk      String   @unique @db.VarChar(30)
+  tgl_penjualan DateTime @db.DateTime(0)
+  total_bayar   Decimal  @db.Decimal(12, 2)
+  jumlah_bayar  Decimal  @db.Decimal(12, 2)
+  metode_bayar  String   @db.VarChar(15) // tunai | debit | qris
+
+  kasir     Pengguna          @relation(fields: [id_pengguna], references: [id_pengguna])
+  pelanggan Pelanggan?        @relation(fields: [id_pelanggan], references: [id_pelanggan])
+  resep     Resep?            @relation(fields: [id_resep], references: [id_resep])
+  detail    DetailPenjualan[]
+
+  @@index([id_pengguna])
+  @@index([id_pelanggan])
+  @@index([id_resep])
+  @@index([tgl_penjualan])
+  @@map("penjualan")
+}
+
+model DetailPenjualan {
+  id_detail_penjualan Int     @id @default(autoincrement())
+  id_penjualan        Int
+  id_obat             Int
+  id_batch            Int
+  jumlah              Int
+  harga_satuan        Decimal @db.Decimal(12, 2)
+  subtotal            Decimal @db.Decimal(12, 2)
+
+  penjualan Penjualan @relation(fields: [id_penjualan], references: [id_penjualan], onDelete: Cascade)
+  obat      Obat      @relation(fields: [id_obat], references: [id_obat])
+  batch     BatchObat @relation(fields: [id_batch], references: [id_batch])
+
+  @@index([id_penjualan])
+  @@index([id_obat])
+  @@index([id_batch])
+  @@map("detail_penjualan")
+}
+
+// ============================================================================
+// BAGIAN B: TABEL BETTER AUTH (SESI, OAUTH GOOGLE, & ROLE MAPPING)
+// ============================================================================
+
+model User {
+  id            String    @id @db.VarChar(64)
+  name          String    @db.VarChar(150)
+  email         String    @unique @db.VarChar(150)
+  emailVerified Boolean   @default(false)
+  image         String?   @db.Text
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  username      String?   @unique @db.VarChar(50)
+  displayUsername String? @db.VarChar(50)
+
+  // Relasi ke peran & entitas apotek
+  peran         String     @default("pelanggan") @db.VarChar(20) // pelanggan | admin_gudang | apoteker | kasir | pemilik
+  id_pelanggan  Int?
+  id_pengguna   Int?
+
+  pelanggan     Pelanggan? @relation(fields: [id_pelanggan], references: [id_pelanggan])
+  pengguna      Pengguna?  @relation(fields: [id_pengguna], references: [id_pengguna])
+  sessions      Session[]
+  accounts      Account[]
+
+  @@index([id_pelanggan])
+  @@index([id_pengguna])
+  @@map("auth_user")
+}
+
+model Session {
+  id        String   @id @db.VarChar(64)
+  expiresAt DateTime
+  token     String   @unique @db.VarChar(255)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?  @db.VarChar(64)
+  userAgent String?  @db.Text
+  userId    String   @db.VarChar(64)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_session")
+}
+
+model Account {
+  id                    String    @id @db.VarChar(64)
+  accountId             String    @db.VarChar(255)
+  providerId            String    @db.VarChar(64)
+  userId                String    @db.VarChar(64)
+  accessToken           String?   @db.Text
+  refreshToken          String?   @db.Text
+  idToken               String?   @db.Text
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?   @db.Text
+  password              String?   @db.Text
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("auth_account")
+}
+
+model Verification {
+  id         String   @id @db.VarChar(64)
+  identifier String   @db.VarChar(255)
+  value      String   @db.Text
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier(length: 100)])
+  @@map("auth_verification")
+}
