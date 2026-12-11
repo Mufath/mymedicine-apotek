@@ -8,17 +8,59 @@ const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
 export const isGoogleAuthEnabled = Boolean(googleClientId && googleClientSecret);
 
+function normalizeOrigin(raw?: string): string | null {
+  const trimmed = raw?.trim().replace(/\/+$/, "");
+  if (!trimmed) return null;
+  try {
+    return new URL(trimmed).origin;
+  } catch {
+    return null;
+  }
+}
+
+function isLocalUrl(url: string | null): boolean {
+  if (!url) return false;
+  return url.includes("localhost") || url.includes("127.0.0.1");
+}
+
+const isVercel = process.env.VERCEL === "1";
+const envBetterAuthOrigin = normalizeOrigin(process.env.BETTER_AUTH_URL);
+const envAppOrigin = normalizeOrigin(process.env.NEXT_PUBLIC_APP_URL);
+const vercelProdOrigin = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim()}`
+  : null;
+const vercelBranchOrigin = process.env.VERCEL_BRANCH_URL
+  ? `https://${process.env.VERCEL_BRANCH_URL.trim()}`
+  : null;
+const vercelPreviewOrigin = process.env.VERCEL_URL
+  ? `https://${process.env.VERCEL_URL.trim()}`
+  : null;
+
 const resolvedBaseUrl =
-  process.env.BETTER_AUTH_URL ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+  (envBetterAuthOrigin && !(isVercel && isLocalUrl(envBetterAuthOrigin))
+    ? envBetterAuthOrigin
+    : null) ||
+  (envAppOrigin && !(isVercel && isLocalUrl(envAppOrigin)) ? envAppOrigin : null) ||
+  vercelProdOrigin ||
+  vercelPreviewOrigin ||
+  "http://localhost:3000";
+
+const trustedOrigins = Array.from(
+  new Set(
+    [
+      ...(process.env.NODE_ENV !== "production" ? ["http://localhost:3000"] : []),
+      envBetterAuthOrigin,
+      envAppOrigin,
+      vercelProdOrigin,
+      vercelBranchOrigin,
+      vercelPreviewOrigin,
+    ].filter((origin): origin is string => Boolean(origin))
+  )
+);
 
 export const auth = betterAuth({
   baseURL: resolvedBaseUrl,
-  trustedOrigins: [
-    ...(process.env.NODE_ENV !== "production" ? ["http://localhost:3000"] : []),
-    ...(process.env.BETTER_AUTH_URL ? [process.env.BETTER_AUTH_URL] : []),
-    ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
-  ],
+  trustedOrigins,
   database: prismaAdapter(prisma, {
     provider: "mysql",
   }),
