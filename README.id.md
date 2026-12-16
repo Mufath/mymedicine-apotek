@@ -1,4 +1,4 @@
-# MyMedicine — Sistem Informasi Apotek Berbasis Web
+# MyMedicine: Sistem Informasi Apotek Berbasis Web
 
 <p>
   <a href="./README.md">English</a> · <strong>Bahasa Indonesia</strong>

@@ -1,4 +1,4 @@
-# MyMedicine — Web-Based Pharmacy Information System
+# MyMedicine: Web-Based Pharmacy Information System
 
 <p>
   <strong>English</strong> · <a href="./README.id.md">Bahasa Indonesia</a>
@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Prisma-MySQL%20%2F%20TiDB-2D3748?logo=prisma&logoColor=white" alt="Prisma" />
 </p>
 
-**MyMedicine** is a full-stack pharmacy management and online medicine ordering platform built with **Next.js (App Router)**, **Prisma ORM (MySQL / TiDB Cloud Serverless)**, **Better Auth**, and **Cloudinary**. It covers end-to-end pharmacy workflows — from customer online checkout and pharmacist prescription verification to walk-in POS, FEFO batch inventory management, and executive sales/inventory reporting.
+**MyMedicine** is a full-stack pharmacy management and online medicine ordering platform built with **Next.js (App Router)**, **Prisma ORM (MySQL / TiDB Cloud Serverless)**, **Better Auth**, and **Cloudinary**. It covers end-to-end pharmacy workflows, from customer online checkout and pharmacist prescription verification to walk-in POS, FEFO batch inventory management, and executive sales/inventory reporting.
 
 ---
 
@@ -78,7 +78,7 @@ npm run dev
 ```
 
 Required environment variables (see [`.env.example`](./.env.example)):
-- `DATABASE_URL` — MySQL / TiDB Cloud Serverless connection string
+- `DATABASE_URL`: MySQL / TiDB Cloud Serverless connection string
 - `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 - Optional: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
